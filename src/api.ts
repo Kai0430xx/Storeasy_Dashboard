@@ -1,3 +1,4 @@
+import {validateEventTiming} from './rental-start.js';
 import {bulkFingerprint,checkBulkUnit} from "./bulk-operation";
 import {purgeMissingUnits} from "./purge-missing-units";
 import {runTransaction,writeBatch} from "./waiting-stock";
@@ -282,13 +283,7 @@ export async function execute(
         activityIds = []
       } = data;
 
-      if (
-        !["new", "renew", "exit"].includes(type) ||
-        !validDate(date) ||
-        date > taipeiDate()
-      ) {
-        throw new Error("異動日期或類型不合法");
-      }
+      validateEventTiming(type,date,data.leasePeriod);
 
       const branchDoc = branch(branchId);
 

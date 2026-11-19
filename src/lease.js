@@ -76,6 +76,9 @@ export function leaseStatus(unit, date = taipeiDate(), pending = []) {
     return { key: "overdue", label: "已逾期", color: "red" };
   }
 
+  // future-new-rental-v1: occupied immediately, including before lease start.
+  if(validDate(unit.leaseStart)&&unit.leaseStart>date)return {key:'active',label:'租期內',color:'blue'};
+
   const days = Math.round(
     (
       Date.parse(`${unit.leaseEnd}T00:00:00Z`) -

@@ -1874,6 +1874,7 @@ function App() {
                   <strong>{modal.unit.code}</strong>
                   {" "}· {modal.unit.branchName}
                 </p>
+                {modal.type !== "new" && (
                 <label>
                   異動日期
                   <input
@@ -1895,6 +1896,8 @@ function App() {
                     }}
                   />
                 </label>
+
+                )}
 
                 {modal.type === "exit" && (
                   <label>
@@ -1919,7 +1922,7 @@ function App() {
                 )}
                 {modal.type !== "exit" && (
                   modal.type === "renew" ? <RenewalLeaseField key={`${modal.unit.branchId}/${modal.unit.code}`} unit={modal.unit} disabled={busy}/> :
-                  <label>租期<input aria-label="租期" name="leasePeriod" required placeholder="2026/10/08－2027/04/07" autoComplete="off"/><small className="hint">請貼上完整起訖日期，例如 2026/10/08－2027/04/07。</small></label>
+                  <RenewalLeaseField key={`new/${modal.unit.branchId}/${modal.unit.code}`} mode="new" unit={modal.unit} label="租期" ariaLabel="租期" disabled={busy} onStartChange={date=>{if(date)setMonth(date.slice(0,7));setModal({...modal,eventMonth:date.slice(0,7)});}}/>
                 )}
                 {modal.type === "renew" && <div className="renewal-payment-option">
  <label className="renewal-payment-toggle">
