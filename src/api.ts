@@ -370,13 +370,7 @@ await runTransaction(db, async (transaction) => {
           );
         }
 
-        if (
-          monthSnapshot.data()?.source === "import"
-        ) {
-          throw new Error(
-            "該月已有歷史 KPI，請先移除該月統計"
-          );
-        }
+        const kpiCounted = monthSnapshot.data()?.source !== "import";
 
         if (
           (
@@ -497,6 +491,7 @@ await runTransaction(db, async (transaction) => {
           date,
           month: date.slice(0, 7),
           activities,
+          kpiCounted,
           exitReason, exitCategory,
           priceSnapshot: priceSnapshot(unit, date),
           unitSnapshot: {
@@ -516,19 +511,21 @@ await runTransaction(db, async (transaction) => {
           voided: false, ...(data.operationId?{bulkOperationId:data.operationId,bulkFingerprint:fingerprint}:{})
         });
 
-        transaction.set(
-          eventMonthDoc,
-          {
-            source: "live",
-            [type]:
-              (
-                monthSnapshot.data()?.[type] ||
-                0
-              ) + 1,
-            updatedAt: time()
-          },
-          { merge: true }
-        );
+        if (kpiCounted) {
+          transaction.set(
+            eventMonthDoc,
+            {
+              source: "live",
+              [type]:
+                (
+                  monthSnapshot.data()?.[type] ||
+                  0
+                ) + 1,
+              updatedAt: time()
+            },
+            { merge: true }
+          );
+        }
 
         if (
           currentMonthSnapshot.data()?.source !==
@@ -597,7 +594,10 @@ await runTransaction(db, async (transaction) => {
 
         const count = ms.data()?.[event.type];
 
+        const needsCountRollback =
+          ms.data()?.source !== "import" && event.kpiCounted !== false;
         const counted =
+          needsCountRollback &&
           ms.data()?.source === "live" &&
           Number.isInteger(count) &&
           count > 0;
@@ -609,7 +609,7 @@ await runTransaction(db, async (transaction) => {
               ? bs.data()!.vacant > 0
               : true;
 
-        if (isAdmin && (!last || !counted || !safeState)) {
+        if (isAdmin && (!last || (needsCountRollback && !counted) || !safeState)) {
           t.update(e, {
             voided: true,
             voidedBy: me,
@@ -636,13 +636,7 @@ await runTransaction(db, async (transaction) => {
         if (!last)
           throw new Error("只能撤銷該倉位最後一筆異動");
 
-        if (ms.data()?.source === "import")
-          throw new Error("該月已匯入歷史 KPI");
-
-        if (
-          !Number.isInteger(ms.data()?.[event.type]) ||
-          ms.data()![event.type] < 1
-        )
+        if (needsCountRollback && !counted)
           throw new Error(
             "該月份異動數量與紀錄不一致，無法撤銷；請核對是否曾修改統計資料"
           );
@@ -686,11 +680,9 @@ await runTransaction(db, async (transaction) => {
           updatedAt: time(),
         });
 
-        t.set(
-          m,
-          { [event.type]: (ms.data()?.[event.type] || 0) - 1 },
-          { merge: true },
-        );
+        if (counted) {
+          t.set(m, { [event.type]: count - 1 }, { merge: true });
+        }
 
         if (ns.data()?.source !== "import") {
           t.set(

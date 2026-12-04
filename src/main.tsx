@@ -1957,7 +1957,7 @@ function App() {
                 )}
 
                 <p className="hint">
-                  歷史 KPI 已結算的月份不能新增異動。
+                  已匯入歷史 KPI 的月份仍可儲存異動，倉位及逐筆紀錄照常更新，月統計以 KPI 為準。
                 </p>
                 <Submit busy={busy} />
               </form>
