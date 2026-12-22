@@ -1,3 +1,4 @@
+import OperationAssistant from "./OperationAssistant";
 import RenewalLeaseField from './RenewalLeaseField';
 import {CalendarDays} from 'lucide-react';
 import CalendarPage from './CalendarPage';
@@ -2357,6 +2358,7 @@ function App() {
           </section>
         </div>
       )}
+      {canWrite && <OperationAssistant key={user.uid} />}
     </div>
   );
 }
